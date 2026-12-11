@@ -7,11 +7,25 @@
  *   cloud-functions/history/index.py     → POST /history     Get conversation history
  */
 
+export const RUNTIME: "local" | "edgeone" =
+  import.meta.env.VITE_RUNTIME === "edgeone" ? "edgeone" : "local";
+
+const API_BASE = import.meta.env.VITE_API_BASE ?? "";
+const url = (path: string) => `${API_BASE}${path}`;
+
 export const API = {
-  chat: "/chat",
-  stop: "/stop",
-  history: "/history",
+  chat: url("/chat"),
+  stop: url("/stop"),
+  history: url("/history"),
+  ragStats: url("/rag-stats"),
 } as const;
+
+/** EdgeOne agents/ routes need the conversation header; local FastAPI does not. */
+export function conversationHeaders(conversationId: string): Record<string, string> {
+  return RUNTIME === "edgeone" && conversationId
+    ? { "makers-conversation-id": conversationId }
+    : {};
+}
 
 export interface HistoryMessage {
   id: string;
@@ -22,8 +36,8 @@ export interface HistoryMessage {
 
 export interface StreamCallbacks {
   onTextDelta?: (delta: string) => void;
-  onToolInput?: (toolCallId: string, toolName: string, input: string) => void;
-  onToolOutput?: (toolCallId: string, output: string) => void;
+  onToolInput?: (toolCallId: string, toolName: string, input: unknown) => void;
+  onToolOutput?: (toolCallId: string, output: unknown) => void;
   onFinish?: (stopped?: boolean) => void;
   onError?: (err: Error) => void;
 }
@@ -37,8 +51,8 @@ interface SSEEvent {
   delta?: string;
   toolCallId?: string;
   toolName?: string;
-  input?: string;
-  output?: string;
+  input?: unknown;
+  output?: unknown;
   stopped?: boolean;
   errorText?: string;
   messageId?: string;
@@ -103,13 +117,13 @@ export function sendMessageStream(
         "Content-Type": "application/json",
       };
       if (conversationId) {
-        headers["makers-conversation-id"] = conversationId;
+        Object.assign(headers, conversationHeaders(conversationId));
       }
 
       const res = await fetch(endpoint, {
         method: "POST",
         headers,
-        body: JSON.stringify({ message }),
+        body: JSON.stringify({ message, conversation_id: conversationId }),
         signal: ctrl.signal,
       });
 
@@ -194,11 +208,11 @@ function dispatchEvent(
       callbacks.onToolInput?.(
         event.toolCallId ?? "",
         event.toolName ?? "",
-        event.input ?? "",
+        event.input ?? {},
       );
       break;
     case "tool-output-available":
-      callbacks.onToolOutput?.(event.toolCallId ?? "", event.output ?? "");
+      callbacks.onToolOutput?.(event.toolCallId ?? "", event.output ?? {});
       break;
     case "finish":
       markFinish();
@@ -216,9 +230,9 @@ function dispatchEvent(
 /**
  * Request the backend to abort the currently running Agent.
  *
- * IMPORTANT: The stop request must NOT carry the makers-conversation-id header,
- * otherwise the runtime will overwrite chat's signal with stop's signal,
- * causing abortActiveRun to fail. The target conversationId is passed only via body.
+ * The stop request never carries the makers-conversation-id header: on EdgeOne
+ * that would overwrite chat's signal, while the local server reads the id from
+ * the body. Keeping one contract works for both runtimes.
  */
 export async function stopAgent(conversationId: string): Promise<boolean> {
   try {

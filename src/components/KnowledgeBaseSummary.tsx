@@ -1,39 +1,40 @@
 import { useState, useEffect, useCallback } from "react";
+import { API, conversationHeaders } from "../api";
 import { useT } from "../i18n";
 import "./KnowledgeBaseSummary.css";
 
 interface Props {
-  /**
-   * Conversation ID. Required by the EdgeOne agents/ runtime: every
-   * agents/* request (including read-only routes like /rag-stats) must
-   * carry `Markers-Conversation-Id`, otherwise the platform rejects
-   * with `{code:"AGENT_CONVERSATION_ID_REQUIRED"}` (HTTP 400) before
-   * the handler runs.
-   */
+  /** Shared conversation id; EdgeOne uses it as a header, local mode does not. */
   conversationId: string;
+}
+
+interface RagDocument {
+  pages?: number;
+}
+
+interface RagStats {
+  documents?: RagDocument[];
+  totalBytes?: number;
+  total?: number;
 }
 
 export default function KnowledgeBaseSummary({ conversationId }: Props) {
   const { t } = useT();
-  const [stats, setStats] = useState(null);
+  const [stats, setStats] = useState<RagStats | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<Error | null>(null);
 
   const fetchStats = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      // EdgeOne agents/ runtime accepts POST only AND requires:
-      //   - Content-Type: application/json
-      //   - non-empty JSON body
-      //   - Markers-Conversation-Id header (since 2026-06-05 platform upgrade)
-      // Missing any of the three returns 400 at the routing layer before
-      // our handler runs.
-      const res = await fetch("/rag-stats", {
+      // Keep the EdgeOne contract (POST + JSON body) so the same request works
+      // in local mode. The conversation header is added only on EdgeOne.
+      const res = await fetch(API.ragStats, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "makers-conversation-id": conversationId,
+          ...conversationHeaders(conversationId),
         },
         body: "{}",
       });
@@ -41,7 +42,7 @@ export default function KnowledgeBaseSummary({ conversationId }: Props) {
       const data = await res.json();
       setStats(data);
     } catch (err) {
-      setError(err.message || "Failed to load stats");
+      setError(err instanceof Error ? err : new Error(String(err)));
     } finally {
       setLoading(false);
     }
@@ -51,14 +52,14 @@ export default function KnowledgeBaseSummary({ conversationId }: Props) {
     fetchStats();
   }, [fetchStats]);
 
-  const formatSize = (bytes) => {
+  const formatSize = (bytes?: number) => {
     if (!bytes) return "—";
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
-  const formatTimestamp = (ts) => {
+  const formatTimestamp = (ts?: number | string) => {
     if (!ts) return "—";
     const date = new Date(ts);
     return date.toLocaleString("zh-CN", {
@@ -104,7 +105,7 @@ export default function KnowledgeBaseSummary({ conversationId }: Props) {
 
       {error && (
         <div className="kb-error">
-          <span>{error}</span>
+          <span>{error.message}</span>
           <button className="kb-retry-btn" onClick={fetchStats}>
             {t("kb.retry")}
           </button>

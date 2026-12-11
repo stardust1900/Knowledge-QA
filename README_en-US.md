@@ -25,6 +25,11 @@ A working enterprise-style RAG template: drop PDFs into `public/prepare-rag/file
 | `AI_GATEWAY_API_KEY` | Yes | Model gateway API key. Use your Makers Models API Key, or any OpenAI-compatible provider key. |
 | `AI_GATEWAY_BASE_URL` | Yes | Gateway base URL. For Makers Models, use `https://ai-gateway.edgeone.link/v1`. |
 | `AI_GATEWAY_MODEL` | No | Model ID. Defaults to `@makers/deepseek-v4-flash` (a free built-in model). |
+| `VITE_RUNTIME` | No | Frontend runtime: `local` (default, via Vite proxy) or `edgeone`. |
+| `VITE_API_BASE` | No | API URL prefix; empty by default, using same-origin relative paths. |
+| `RAG_DOMAIN_MODE` | No | Prompt scope: `local` (local knowledge base) or `edgeone` (default, original platform restriction). |
+| `ENABLE_TRACE` | No | Boolean, default `false`; set to `true`/`1`/`yes`/`on` to enable OpenAI trace export. |
+| `OPENAI_API_KEY` | No | OpenAI API key used only for trace export; required when `ENABLE_TRACE=true`, separate from `AI_GATEWAY_API_KEY`. |
 
 This template follows the OpenAI-compatible standard — point these at Makers Models or any compatible provider.
 
@@ -37,23 +42,35 @@ This template follows the OpenAI-compatible standard — point these at Makers M
 
 The built-in `@makers/deepseek-v4-flash` model is free with a usage cap and is suitable for prototyping. For production, bind your own paid provider (BYOK).
 
-## Local Development
+## Local Development and Deployment
 
-Prerequisites: Node.js ≥ 18, Python ≥ 3.10, and the EdgeOne CLI (`npm i -g edgeone`).
+### Local full-stack mode (default)
+
+Prerequisites: Node.js ≥ 18 and Python ≥ 3.10. The EdgeOne CLI or account is not required.
 
 ```bash
 npm install
-pip install -r agents/requirements.txt
-pip install -r public/prepare-rag/requirements.txt
+python -m pip install -r server/requirements.txt
+python -m pip install -r public/prepare-rag/requirements.txt
 cp .env.example .env       # then fill in AI_GATEWAY_API_KEY / AI_GATEWAY_BASE_URL
 
 # Drop PDFs into public/prepare-rag/files/, then build the knowledge base
 npm run prepare-rag
 
-edgeone makers dev
+npm run dev
 ```
 
-Local agent metrics & traces are exposed at `http://localhost:8080/agent-metrics`.
+Open `http://localhost:5173`. This starts the local FastAPI server (`127.0.0.1:8000`) together with Vite, and proxies API requests locally. Sessions are persisted under `.local/sessions/`.
+
+### EdgeOne Makers mode
+
+```bash
+npm run dev:edgeone
+```
+
+This mode requires the global EdgeOne CLI (`npm i -g edgeone`) and uses the runtime-injected context. For deployment, keep `edgeone.json` unchanged, run `npm run build`, and deploy `dist/` to EdgeOne Makers. `agents/` and `cloud-functions/` need no changes.
+
+Local mode defaults to `RAG_DOMAIN_MODE=local` so questions about the local knowledge base are allowed. EdgeOne deployments can omit it and keep the original domain restriction.
 
 ## Project Structure
 
@@ -77,6 +94,14 @@ rag-agent/
 │   ├── prepare_rag_data.py
 │   ├── requirements.txt
 │   └── files/                      # Drop your source PDFs here
+├── server/                          # Local FastAPI adapter (local development only)
+│   ├── local_app.py                 # Routes and SSE streaming
+│   ├── runtime.py                   # Local runtime compatible with EdgeOne context
+│   ├── session.py                   # File-backed SDK session
+│   ├── history.py                   # History message transformation
+│   └── requirements.txt
+├── scripts/                         # Cross-platform dev and prepare-rag scripts
+├── tests/                           # Minimal local runtime tests
 ├── src/                             # React + Vite frontend
 │   ├── App.tsx                     # Root component
 │   ├── api.ts                      # SSE stream client
@@ -93,7 +118,7 @@ rag-agent/
 
 ## How It Works
 
-`agents/` runs in **conversation mode**: requests carrying the same `Markers-Conversation-Id` HTTP header are sticky-routed to the same agent instance, sharing the same in-memory state and the same EdgeOne sandbox. That stickiness is what lets `/chat` (the SSE stream) and `/stop` (the abort) reach the same running task. `/stop` deliberately receives the conversation id in the request body — never in the header — so the cancel signal doesn't collide with the live SSE stream.
+`agents/` runs in **conversation mode**: requests carrying the same `makers-conversation-id` HTTP header are sticky-routed to the same agent instance, sharing the same in-memory state and the same EdgeOne sandbox. That stickiness is what lets `/chat` (the SSE stream) and `/stop` (the abort) reach the same running task. `/stop` deliberately receives the conversation id in the request body — never in the header — so the cancel signal doesn't collide with the live SSE stream.
 
 End-to-end:
 
@@ -103,7 +128,7 @@ End-to-end:
    - `search_document(query)` — retrieves candidate pages from the local knowledge base
    - `fetch_pages(doc_id, pages)` — reads exact page text for citation
    The agent runs up to 6 turns; `_loader.py` enforces path-traversal-safe filesystem reads under `Path(__file__).parent / "_data"`.
-4. **Streaming** — the handler emits SSE events `start`, `text-start`, `text-delta`, `text-end`, `tool-input-available`, `tool-output-available`, `finish`, `error`. The UI's `useAgentStream` reducer turns those into chat bubbles + citation cards.
+4. **Streaming** — the handler emits SSE events `start`, `text-start`, `text-delta`, `text-end`, `tool-input-available`, `tool-output-available`, `finish`, `error`. The UI's `sendMessageStream` client turns those into chat bubbles + citation cards.
 5. **Stats / history / stop** — `POST /rag-stats` (in `agents/`) returns knowledge-base metadata; `POST /history` (in `cloud-functions/`) reads `context.agent.store.get_messages()` to rehydrate after a refresh; `POST /stop` cancels the live run.
 
 Sandbox credentials are injected by the runtime — no local sandbox config is needed. Per `edgeone.json`, both the agent and its sandbox have a 300-second timeout (`agents.timeout`, `agents.sandbox.timeout`).

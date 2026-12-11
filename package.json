@@ -5,11 +5,14 @@
   "type": "module",
   "description": "RAG Agent: React + Vite + EdgeOne Makers + OpenAI Agents SDK (Python)",
   "scripts": {
-    "dev": "vite",
-    "dev:agents": "edgeone makers dev",
-    "build": "python3 public/prepare-rag/prepare_rag_data.py && vite build",
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "vite",
+    "dev:edgeone": "edgeone makers dev",
+    "build": "node scripts/prepare-rag.mjs && vite build",
     "preview": "vite preview",
-    "prepare-rag": "python3 public/prepare-rag/prepare_rag_data.py"
+    "prepare-rag": "node scripts/prepare-rag.mjs",
+    "test": "python -m unittest discover -s tests -p \"*_test.py\"",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "react": "^19.2.4",
@@ -18,8 +21,10 @@
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
+    "@types/react": "^19.2.3",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
+    "typescript": "^5.6.3",
     "vite": "^8.0.6"
   }
 }

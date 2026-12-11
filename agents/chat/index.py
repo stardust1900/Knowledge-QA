@@ -4,9 +4,12 @@ from typing import Any, AsyncGenerator
 
 from .._agent import rag_agent
 from .._logger import create_logger
+from .._tracing import configure_tracing
 from ._stream import _parse_body, _sse, stream_chat
 
 logger = create_logger("chat")
+
+configure_tracing()
 
 
 async def handler(context: Any) -> AsyncGenerator[str, None]:

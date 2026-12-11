@@ -2,6 +2,21 @@ import { useState } from "react";
 import { useT } from "../i18n";
 import "./CitationCard.css";
 
+interface CitationPage {
+  page?: number | string;
+  content?: string;
+  preview?: string;
+}
+
+interface Props {
+  docName?: string;
+  docId?: string;
+  pages?: number | number[];
+  pageCount?: number;
+  totalChars?: number;
+  content?: CitationPage[];
+}
+
 export default function CitationCard({
   docName,
   docId,
@@ -9,19 +24,19 @@ export default function CitationCard({
   pageCount,
   totalChars,
   content,
-}) {
+}: Props) {
   const { t, lang } = useT();
-  const [expandedPages, setExpandedPages] = useState({});
-  const [copiedIdx, setCopiedIdx] = useState(null);
+  const [expandedPages, setExpandedPages] = useState<Record<number, boolean>>({});
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
 
-  const togglePage = (idx) => {
+  const togglePage = (idx: number) => {
     setExpandedPages((prev) => ({
       ...prev,
       [idx]: !prev[idx],
     }));
   };
 
-  const handleCopy = async (text, idx) => {
+  const handleCopy = async (text: string, idx: number) => {
     try {
       await navigator.clipboard.writeText(text);
       setCopiedIdx(idx);
@@ -47,7 +62,7 @@ export default function CitationCard({
       ? `${pageCount} pages`
       : "";
 
-  const formatPageLabel = (pageNum) => {
+  const formatPageLabel = (pageNum: number | string | undefined) => {
     if (lang === "zh") {
       return t("citation.page").replace("{n}", String(pageNum));
     }
@@ -112,7 +127,7 @@ export default function CitationCard({
                     <div className="citation-page-actions">
                       <button
                         className={`citation-copy-btn ${copiedIdx === idx ? "copied" : ""}`}
-                        onClick={() => handleCopy(item.content, idx)}
+                        onClick={() => handleCopy(item.content || "", idx)}
                         title={t("aria.copyContent")}
                       >
                         {copiedIdx === idx ? (

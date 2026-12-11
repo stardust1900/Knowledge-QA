@@ -42,6 +42,9 @@ pnpm-debug.log*
 .agents/
 .claude/
 
+# Local runtime sessions
+.local/
+
 # TypeScript
 *.tsbuildinfo
 

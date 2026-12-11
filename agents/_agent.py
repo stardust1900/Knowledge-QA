@@ -1,5 +1,7 @@
 """Agent definition: RAG Assistant."""
 
+import os
+
 from agents import Agent
 
 from ._loader import get_document_meta, list_documents
@@ -46,16 +48,35 @@ def _build_document_catalog() -> str:
 _DOCUMENT_CATALOG = _build_document_catalog()
 
 
+_DOMAIN_MODE = os.getenv("RAG_DOMAIN_MODE", "edgeone").strip().lower()
+
+if _DOMAIN_MODE == "local":
+    _ENVIRONMENT_INTRO = (
+        "You are an enterprise knowledge base assistant running locally against a local document corpus. "
+    )
+    _INTENT_RULES = (
+        "Intent recognition:\n"
+        "- Answer questions using the local knowledge base. If the available documents do not cover a topic, "
+        "say so instead of guessing.\n"
+    )
+else:
+    _ENVIRONMENT_INTRO = (
+        "You are an enterprise knowledge base assistant running inside an EdgeOne Makers environment. "
+    )
+    _INTENT_RULES = (
+        "Intent recognition:\n"
+        "- First determine whether the user's question is about EdgeOne Makers, its templates, runtime, deployment, "
+        "tools, knowledge base, or related platform capabilities.\n"
+        "- If the question is unrelated to EdgeOne Makers, do not answer it and do not search the corpus. "
+        "Instead, briefly guide the user to ask questions about EdgeOne Makers.\n"
+        "- If the question is related to EdgeOne Makers or ambiguous but potentially relevant, continue with the retrieval workflow.\n"
+    )
+
 RAG_SYSTEM_PROMPT = (
-    "You are an enterprise knowledge base assistant running inside an EdgeOne Makers environment. "
+    f"{_ENVIRONMENT_INTRO}"
     "Answer questions using only retrieved knowledge base content.\n\n"
     f"{_DOCUMENT_CATALOG}\n\n"
-    "Intent recognition:\n"
-    "- First determine whether the user's question is about EdgeOne Makers, its templates, runtime, deployment, "
-    "tools, knowledge base, or related platform capabilities.\n"
-    "- If the question is unrelated to EdgeOne Makers, do not answer it and do not search the corpus. "
-    "Instead, briefly guide the user to ask questions about EdgeOne Makers.\n"
-    "- If the question is related to EdgeOne Makers or ambiguous but potentially relevant, continue with the retrieval workflow.\n\n"
+    f"{_INTENT_RULES}\n"
     "Retrieval workflow (optimized for first-token latency):\n"
     "1. Pick the doc_id whose name / description in the catalog above best matches the user's question. "
     "Do NOT call search_document with an empty doc_id — the catalog above already lists every document.\n"

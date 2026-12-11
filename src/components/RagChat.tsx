@@ -1,12 +1,38 @@
 import { useState, useRef, useEffect, useCallback } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { sendMessageStream, fetchConversationHistory, stopAgent } from "../api";
+import { getConversationId, setConversationId, useConversationId } from "../conversation";
 import CitationCard from "./CitationCard";
 import { useT } from "../i18n";
 import "./RagChat.css";
 
-const CONVERSATION_ID_KEY = "rag_conversation_id";
+type ChatPart = {
+  type: string;
+  text?: string;
+  toolCallId?: string;
+  toolName?: string;
+  input?: unknown;
+  output?: unknown;
+  state?: string;
+};
+
+interface ChatMessage {
+  id: string;
+  role: string;
+  parts: ChatPart[];
+  timestamp: number;
+}
+
+interface CitationData {
+  docName?: string;
+  docId?: string;
+  pages?: number | number[];
+  pageCount?: number;
+  totalChars?: number;
+  content?: Array<{ page?: number | string; content?: string; preview?: string }>;
+}
 
 /**
  * Some LLMs (especially fast/streaming tiers) emit Markdown tables as a
@@ -63,39 +89,32 @@ function normalizeMarkdown(content: string): string {
     .join("\n");
 }
 
-function getExistingConversationId() {
-  return localStorage.getItem(CONVERSATION_ID_KEY);
-}
-
-function getOrCreateConversationId() {
-  const cached = getExistingConversationId();
-  if (cached) return cached;
-  const id = crypto.randomUUID();
-  localStorage.setItem(CONVERSATION_ID_KEY, id);
-  return id;
-}
-
 // Module-level dedup flag — outside React lifecycle, unaffected by StrictMode
 let _historyFetchInFlight = false;
 
 export default function RagChat() {
   const { t } = useT();
-  const [messages, setMessages] = useState([]);
+  const conversationId = useConversationId();
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
-  const [status, setStatus] = useState("idle"); // idle | streaming
-  const [error, setError] = useState(null);
+  const [status, setStatus] = useState<"idle" | "streaming">("idle");
+  const [error, setError] = useState<Error | null>(null);
   const [historyLoading, setHistoryLoading] = useState(true);
 
-  const messagesEndRef = useRef(null);
-  const messagesContainerRef = useRef(null);
-  const abortCtrlRef = useRef(null);
-  const conversationIdRef = useRef(getOrCreateConversationId());
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const messagesContainerRef = useRef<HTMLDivElement | null>(null);
+  const abortCtrlRef = useRef<AbortController | null>(null);
+  const conversationIdRef = useRef(conversationId);
   const currentMsgIdRef = useRef("");
+
+  useEffect(() => {
+    conversationIdRef.current = conversationId;
+  }, [conversationId]);
 
   // Load history on mount
   useEffect(() => {
     // First visit: no existing conversation → skip history fetch for instant load
-    if (!getExistingConversationId()) {
+    if (!getConversationId()) {
       setHistoryLoading(false);
       return;
     }
@@ -130,7 +149,7 @@ export default function RagChat() {
   }, [messages, status]);
 
   const handleSend = useCallback(
-    (text) => {
+    (text?: string) => {
       const trimmed = (text || input).trim();
       if (!trimmed) return;
       setInput("");
@@ -297,23 +316,22 @@ export default function RagChat() {
   }, []);
 
   const handleClear = useCallback(() => {
-    // Reset conversation — new UUID
-    localStorage.removeItem(CONVERSATION_ID_KEY);
+    // Reset conversation — new UUID shared with all consumers
     const newId = crypto.randomUUID();
-    localStorage.setItem(CONVERSATION_ID_KEY, newId);
+    setConversationId(newId);
     conversationIdRef.current = newId;
     setMessages([]);
     setError(null);
   }, []);
 
-  const handleKeyDown = (e) => {
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSend();
     }
   };
 
-  const handlePreset = (question) => {
+  const handlePreset = (question: string) => {
     setInput("");
     handleSend(question);
   };
@@ -321,7 +339,7 @@ export default function RagChat() {
   const isStreaming = status === "streaming";
 
   // Extract citations from assistant message parts
-  const extractCitations = (parts) => {
+  const extractCitations = (parts: ChatPart[] | undefined): CitationData[] => {
     if (!parts) return [];
     return parts
       .filter(
@@ -332,9 +350,10 @@ export default function RagChat() {
       )
       .filter((part) => {
         const toolName = part.type.slice("tool-".length);
-        return toolName === "fetchPages";
+        return toolName === "fetch_pages" || toolName === "fetchPages";
       })
-      .map((part) => part.output);
+      .map((part) => part.output as CitationData)
+      .filter((citation): citation is CitationData => Boolean(citation) && typeof citation === "object");
   };
 
   return (
@@ -499,7 +518,7 @@ export default function RagChat() {
 }
 
 // Get text content from message parts
-function getTextContent(parts) {
+function getTextContent(parts: ChatPart[] | undefined) {
   if (!parts) return "";
   return parts
     .filter((part) => part.type === "text")

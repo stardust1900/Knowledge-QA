@@ -25,6 +25,11 @@
 | `AI_GATEWAY_API_KEY` | 是 | 模型网关 API Key。可填 Makers Models 的 API Key，也可以是任意 OpenAI 兼容服务商的 Key。 |
 | `AI_GATEWAY_BASE_URL` | 是 | 网关 Base URL。Makers Models 请使用 `https://ai-gateway.edgeone.link/v1`。 |
 | `AI_GATEWAY_MODEL` | 否 | 模型 ID。默认 `@makers/deepseek-v4-flash`（内置免费模型）。 |
+| `VITE_RUNTIME` | 否 | 前端运行模式：`local`（默认，走 Vite proxy）或 `edgeone`。 |
+| `VITE_API_BASE` | 否 | API 地址前缀；默认空字符串，使用同源相对路径。 |
+| `RAG_DOMAIN_MODE` | 否 | Agent 提示词领域：`local`（本地知识库）或 `edgeone`（默认，保持平台原限制）。 |
+| `ENABLE_TRACE` | 否 | 布尔值，默认 `false`；设为 `true`/`1`/`yes`/`on` 时启用 OpenAI trace 导出。 |
+| `OPENAI_API_KEY` | 否 | 仅用于 trace 导出的 OpenAI API Key；`ENABLE_TRACE=true` 时必填，与 `AI_GATEWAY_API_KEY` 不同。 |
 
 模板遵循 OpenAI 兼容协议，可以指向 Makers Models，也可以指向任意 OpenAI 兼容的服务商。
 
@@ -37,23 +42,35 @@
 
 内置的 `@makers/deepseek-v4-flash` 免费但有用量限制，适合验证；生产建议自行绑定付费厂商（BYOK）。
 
-## 本地开发
+## 本地运行与部署
 
-前置依赖：Node.js ≥ 18、Python ≥ 3.10，以及 EdgeOne CLI（`npm i -g edgeone`）。
+### 纯本地模式（默认）
+
+前置依赖：Node.js ≥ 18、Python ≥ 3.10。不需要 EdgeOne CLI 或账号。
 
 ```bash
 npm install
-pip install -r agents/requirements.txt
-pip install -r public/prepare-rag/requirements.txt
+python -m pip install -r server/requirements.txt
+python -m pip install -r public/prepare-rag/requirements.txt
 cp .env.example .env       # 然后填入 AI_GATEWAY_API_KEY / AI_GATEWAY_BASE_URL
 
 # 把 PDF 放到 public/prepare-rag/files/，再构建知识库
 npm run prepare-rag
 
-edgeone makers dev
+npm run dev
 ```
 
-本地观测面板：`http://localhost:8080/agent-metrics`。
+打开 `http://localhost:5173`。该命令会同时启动本地 FastAPI（`127.0.0.1:8000`）和 Vite，前端请求通过 Vite proxy 转发到本地后端。会话数据保存在 `.local/sessions/`。
+
+### EdgeOne Makers 模式
+
+```bash
+npm run dev:edgeone
+```
+
+该模式需要全局安装 EdgeOne CLI（`npm i -g edgeone`），使用平台注入的 context。部署时保持 `edgeone.json` 不变，执行 `npm run build` 后将 `dist/` 部署到 EdgeOne Makers；`agents/` 与 `cloud-functions/` 无需改动。
+
+本地模式默认 `RAG_DOMAIN_MODE=local`，允许回答本地知识库问题；EdgeOne 部署可省略该变量，保持原有领域限制。
 
 ## 项目结构
 
@@ -77,6 +94,14 @@ rag-agent/
 │   ├── prepare_rag_data.py
 │   ├── requirements.txt
 │   └── files/                      # 在这里放置源 PDF
+├── server/                          # 本地 FastAPI 适配层（仅本地开发使用）
+│   ├── local_app.py                 # 路由与 SSE 流式响应
+│   ├── runtime.py                   # 兼容 EdgeOne context 的本地运行时
+│   ├── session.py                   # 文件持久化 Session
+│   ├── history.py                   # 历史消息转换
+│   └── requirements.txt
+├── scripts/                         # 跨平台启动与知识库构建脚本
+├── tests/                           # 本地运行时最小测试
 ├── src/                             # React + Vite 前端
 │   ├── App.tsx                     # 根组件
 │   ├── api.ts                      # SSE 流客户端
@@ -93,7 +118,7 @@ rag-agent/
 
 ## 工作原理（How It Works）
 
-`agents/` 跑的是**会话模式**：携带相同 `Markers-Conversation-Id` HTTP Header 的请求会粘性路由到同一个 Agent 实例，共享同一份内存状态与同一个 EdgeOne 沙箱。这种粘性正是 `/chat`（SSE 流）与 `/stop`（中断）能命中同一个正在跑的任务的前提。注意 `/stop` 的会话 ID 走的是 body 而不是 header，避免与活跃 SSE 流的 cancel 信号撞车。
+`agents/` 跑的是**会话模式**：携带相同 `makers-conversation-id` HTTP Header 的请求会粘性路由到同一个 Agent 实例，共享同一份内存状态与同一个 EdgeOne 沙箱。这种粘性正是 `/chat`（SSE 流）与 `/stop`（中断）能命中同一个正在跑的任务的前提。注意 `/stop` 的会话 ID 走的是 body 而不是 header，避免与活跃 SSE 流的 cancel 信号撞车。
 
 端到端流程：
 
@@ -103,7 +128,7 @@ rag-agent/
    - `search_document(query)` —— 从本地知识库检索候选页
    - `fetch_pages(doc_id, pages)` —— 精确读取页文本用于引用
    最多 6 轮；`_loader.py` 强制在 `Path(__file__).parent / "_data"` 范围内做路径穿越保护。
-4. **流式输出**：handler 推送 SSE 事件 `start`、`text-start`、`text-delta`、`text-end`、`tool-input-available`、`tool-output-available`、`finish`、`error`，前端 `useAgentStream` reducer 将其转成对话气泡 + 引用卡片。
+4. **流式输出**：handler 推送 SSE 事件 `start`、`text-start`、`text-delta`、`text-end`、`tool-input-available`、`tool-output-available`、`finish`、`error`，前端 `sendMessageStream` 将其转成对话气泡 + 引用卡片。
 5. **统计 / 历史 / 中断**：`POST /rag-stats`（在 `agents/`）返回知识库元信息；`POST /history`（在 `cloud-functions/`）走 `context.agent.store.get_messages()` 用于刷新后恢复；`POST /stop` 取消当前 run。
 
 沙箱凭证由运行时自动注入，无需本地配置。`edgeone.json` 中 `agents.timeout` 与 `agents.sandbox.timeout` 均为 300 秒。
