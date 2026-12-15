@@ -36,6 +36,11 @@ async def handler(context: Any):
             "documents": [
                 {
                     "docId": d.get("docId", ""),
+                    "docName": (d.get("meta") or {}).get("doc_name") or d.get("docId", ""),
+                    "docType": (d.get("meta") or {}).get("type", ""),
+                    "docDescription": (d.get("meta") or {}).get("doc_description", ""),
+                    "sourceFile": (d.get("meta") or {}).get("source_file", ""),
+                    "pageCount": (d.get("meta") or {}).get("page_count", d.get("pages", 0)),
                     "meta": 1,
                     "structure": 1 if d.get("hasStructure") else 0,
                     "pages": d.get("pages", 0),

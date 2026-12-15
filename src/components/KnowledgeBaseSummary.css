@@ -1,18 +1,19 @@
 /* ── Knowledge Base Summary ─────────────── */
 .kb-summary {
-  background: var(--bg-secondary);
+  background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
+  box-shadow: 0 1px 2px rgba(38, 48, 41, 0.03);
 }
 
 .kb-summary-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
+  padding: 12px 18px;
   border-bottom: 1px solid var(--border);
-  background: var(--bg-tertiary);
+  background: rgba(252, 250, 245, 0.72);
 }
 
 .kb-summary-title-row {
@@ -23,20 +24,21 @@
 
 .kb-icon {
   color: var(--accent);
+  opacity: 0.9;
 }
 
 .kb-summary-title {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.68rem;
   font-weight: 500;
   color: var(--text-secondary);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .kb-refresh-btn {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: var(--radius-xs);
   display: flex;
   align-items: center;
@@ -49,11 +51,16 @@
 .kb-refresh-btn:hover:not(:disabled) {
   color: var(--accent);
   border-color: var(--border-accent);
-  background: var(--accent-dim);
+  background: var(--accent-subtle);
+}
+
+.kb-refresh-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
 }
 
 .kb-refresh-btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
@@ -74,7 +81,7 @@
 .kb-stats-row {
   display: flex;
   align-items: center;
-  padding: 16px 18px;
+  padding: 15px 18px;
   gap: 0;
 }
 
@@ -83,29 +90,49 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
+  gap: 3px;
+  padding: 5px 8px;
+  border-radius: var(--radius-xs);
+}
+
+.kb-stat--button {
+  transition: background var(--transition), box-shadow var(--transition), transform var(--transition);
+}
+
+.kb-stat--button:hover {
+  background: var(--accent-subtle);
+  box-shadow: 0 0 0 1px var(--border-accent) inset;
+}
+
+.kb-stat--button:active {
+  transform: translateY(1px);
+}
+
+.kb-stat--button:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
 }
 
 .kb-stat-value {
   font-family: var(--font-mono);
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-primary);
   white-space: nowrap;
+  letter-spacing: -0.02em;
 }
 
 .kb-stat-label {
   font-family: var(--font-mono);
-  font-size: 0.65rem;
+  font-size: 0.61rem;
   color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
 }
 
 .kb-stat-divider {
   width: 1px;
-  height: 32px;
+  height: 28px;
   background: var(--border);
   flex-shrink: 0;
 }
@@ -115,25 +142,25 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 18px;
+  padding: 11px 18px;
   font-size: 0.8rem;
   color: var(--error);
 }
 
 .kb-retry-btn {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.67rem;
   padding: 4px 10px;
   border-radius: var(--radius-xs);
   color: var(--error);
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  border: 1px solid rgba(168, 68, 58, 0.28);
   transition: all var(--transition);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
 .kb-retry-btn:hover {
-  background: rgba(239, 68, 68, 0.1);
+  background: rgba(168, 68, 58, 0.06);
   border-color: var(--error);
 }
 
@@ -141,8 +168,8 @@
 @media (max-width: 640px) {
   .kb-stats-row {
     flex-wrap: wrap;
-    gap: 8px;
-    padding: 14px;
+    gap: 7px;
+    padding: 12px;
   }
 
   .kb-stat {
@@ -168,6 +195,6 @@
   .kb-stat {
     flex-direction: row;
     justify-content: space-between;
-    padding: 6px 0;
+    padding: 6px 2px;
   }
 }

@@ -1,3 +1,6 @@
 # Python dependencies
 # pypdf is the successor to PyPDF2 (more stable, actively maintained)
 pypdf>=4.0.0
+
+# Used to extract text from Word (.docx) documents
+python-docx>=1.1.0

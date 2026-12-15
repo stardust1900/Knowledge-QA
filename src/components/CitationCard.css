@@ -3,7 +3,7 @@
   position: relative;
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  border-radius: var(--radius-sm);
   margin-top: 12px;
   overflow: hidden;
   transition: border-color var(--transition), box-shadow var(--transition);
@@ -11,48 +11,29 @@
 
 .citation-card:hover {
   border-color: var(--border-accent);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 6px 22px rgba(38, 48, 41, 0.06);
 }
 
-/* ── Amber Accent Strip (left) ─────────── */
+/* ── Thin Accent Rule (left) ───────────── */
 .citation-accent-strip {
   position: absolute;
   top: 0;
   left: 0;
   bottom: 0;
-  width: 4px;
-  background: linear-gradient(180deg, var(--accent) 0%, #b8943f 100%);
+  width: 2px;
+  background: var(--accent);
+  opacity: 0.82;
   z-index: 2;
 }
 
-/* ── Torn Paper Edge Effect ────────────── */
+/* Replaced the decorative torn-paper edge with a quiet paper surface. */
 .citation-torn-edge {
-  position: absolute;
-  top: 0;
-  left: 4px;
-  bottom: 0;
-  width: 12px;
-  z-index: 1;
-  background: repeating-linear-gradient(
-    180deg,
-    transparent 0px,
-    transparent 3px,
-    var(--bg-card) 3px,
-    var(--bg-card) 4px,
-    transparent 4px,
-    transparent 8px
-  );
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='100' preserveAspectRatio='none'%3E%3Cpath d='M0,0 Q6,4 2,8 Q8,12 1,16 Q7,20 3,24 Q9,28 2,32 Q6,36 1,40 Q8,44 3,48 Q7,52 2,56 Q9,60 1,64 Q6,68 3,72 Q8,76 2,80 Q7,84 1,88 Q9,92 3,96 Q6,100 0,100 L12,100 L12,0 Z' fill='white'/%3E%3C/svg%3E");
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='100' preserveAspectRatio='none'%3E%3Cpath d='M0,0 Q6,4 2,8 Q8,12 1,16 Q7,20 3,24 Q9,28 2,32 Q6,36 1,40 Q8,44 3,48 Q7,52 2,56 Q9,60 1,64 Q6,68 3,72 Q8,76 2,80 Q7,84 1,88 Q9,92 3,96 Q6,100 0,100 L12,100 L12,0 Z' fill='white'/%3E%3C/svg%3E");
-  mask-size: 12px 100%;
-  -webkit-mask-size: 12px 100%;
-  background: var(--accent-dim);
-  opacity: 0.6;
+  display: none;
 }
 
 /* ── Citation Body ─────────────────────── */
 .citation-body {
-  padding: 16px 18px 16px 24px;
+  padding: 15px 18px 15px 20px;
 }
 
 /* ── Header ────────────────────────────── */
@@ -61,7 +42,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 10px;
+  margin-bottom: 9px;
 }
 
 .citation-doc-info {
@@ -74,11 +55,14 @@
 .citation-doc-icon {
   color: var(--accent);
   flex-shrink: 0;
+  opacity: 0.9;
 }
 
 .citation-doc-name {
+  min-width: 0;
+  max-width: 100%;
   font-family: var(--font-body);
-  font-size: 0.88rem;
+  font-size: 0.87rem;
   font-weight: 600;
   color: var(--text-primary);
   white-space: nowrap;
@@ -86,15 +70,34 @@
   text-overflow: ellipsis;
 }
 
+.citation-doc-name--button {
+  padding: 0;
+  text-align: left;
+  border-bottom: 1px solid transparent;
+  transition: color var(--transition), border-color var(--transition);
+}
+
+.citation-doc-name--button:hover {
+  color: var(--accent);
+  border-bottom-color: var(--border-accent);
+}
+
+.citation-doc-name--button:focus-visible {
+  outline: none;
+  color: var(--accent);
+  border-radius: 2px;
+  box-shadow: var(--shadow-focus);
+}
+
 .citation-badge {
   font-family: var(--font-mono);
-  font-size: 0.6rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  font-size: 0.58rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   color: var(--accent);
-  background: var(--accent-dim);
+  background: transparent;
   border: 1px solid var(--border-accent);
-  padding: 3px 8px;
+  padding: 3px 7px;
   border-radius: 3px;
   white-space: nowrap;
   flex-shrink: 0;
@@ -105,14 +108,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 14px;
-  padding-bottom: 12px;
+  margin-bottom: 13px;
+  padding-bottom: 11px;
   border-bottom: 1px solid var(--border);
 }
 
 .citation-meta-item {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   color: var(--text-muted);
 }
 
@@ -125,11 +128,11 @@
 .citation-pages {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .citation-page-item {
-  background: var(--bg-primary);
+  background: var(--bg-secondary);
   border: 1px solid var(--border);
   border-radius: var(--radius-xs);
   overflow: hidden;
@@ -139,14 +142,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
+  padding: 7px 11px;
   background: var(--bg-tertiary);
   border-bottom: 1px solid var(--border);
 }
 
 .citation-page-number {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 500;
   color: var(--accent);
 }
@@ -161,16 +164,22 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 25px;
+  height: 25px;
   border-radius: 4px;
   color: var(--text-muted);
   transition: all var(--transition);
 }
 
 .citation-copy-btn:hover {
-  color: var(--text-secondary);
-  background: var(--bg-secondary);
+  color: var(--accent);
+  background: var(--accent-subtle);
+}
+
+.citation-copy-btn:focus-visible,
+.citation-expand-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
 }
 
 .citation-copy-btn.copied {
@@ -179,7 +188,7 @@
 
 .citation-expand-btn {
   font-family: var(--font-mono);
-  font-size: 0.65rem;
+  font-size: 0.62rem;
   padding: 3px 8px;
   border-radius: 3px;
   color: var(--text-muted);
@@ -192,18 +201,19 @@
 .citation-expand-btn:hover {
   color: var(--accent);
   border-color: var(--border-accent);
+  background: var(--accent-subtle);
 }
 
 /* ── Page Content ──────────────────────── */
 .citation-page-content {
-  padding: 12px 14px;
+  padding: 11px 13px;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1.65;
+  font-size: 0.73rem;
+  line-height: 1.7;
   color: var(--text-secondary);
   white-space: pre-wrap;
   word-break: break-word;
-  max-height: 160px;
+  max-height: 165px;
   overflow: hidden;
   position: relative;
   transition: max-height 0.35s ease;
@@ -219,8 +229,8 @@
   bottom: 0;
   left: 0;
   right: 0;
-  height: 40px;
-  background: linear-gradient(transparent, var(--bg-primary));
+  height: 38px;
+  background: linear-gradient(transparent, var(--bg-secondary));
   pointer-events: none;
 }
 
@@ -232,13 +242,13 @@
 /* ── Mobile ────────────────────────────── */
 @media (max-width: 640px) {
   .citation-body {
-    padding: 12px 14px 12px 20px;
+    padding: 12px 13px 12px 17px;
   }
 
   .citation-header {
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
+    gap: 7px;
   }
 
   .citation-meta {
@@ -246,7 +256,7 @@
   }
 
   .citation-page-content {
-    font-size: 0.7rem;
-    padding: 10px 12px;
+    font-size: 0.69rem;
+    padding: 10px 11px;
   }
 }

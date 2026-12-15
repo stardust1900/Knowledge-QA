@@ -27,6 +27,48 @@ export function conversationHeaders(conversationId: string): Record<string, stri
     : {};
 }
 
+export interface RagDocument {
+  docId: string;
+  docName: string;
+  docType?: string;
+  docDescription?: string;
+  sourceFile?: string;
+  pageCount?: number;
+  pages?: number;
+  totalBytes?: number;
+}
+
+export interface RagStats {
+  documents?: RagDocument[];
+  totalBytes?: number;
+  total?: number;
+}
+
+/** Shared request for the read-only knowledge base stats endpoint. */
+export async function fetchRagStats(
+  conversationId = "",
+  signal?: AbortSignal,
+): Promise<RagStats> {
+  const res = await fetch(API.ragStats, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...conversationHeaders(conversationId),
+    },
+    body: "{}",
+    signal,
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()) as RagStats;
+}
+
+/** URL for an original knowledge-base file served from public/prepare-rag/files. */
+export function getDocumentFileUrl(sourceFile: string): string {
+  const base = import.meta.env.BASE_URL || "/";
+  const normalizedBase = base.endsWith("/") ? base : `${base}/`;
+  return `${normalizedBase}prepare-rag/files/${encodeURIComponent(sourceFile)}`;
+}
+
 export interface HistoryMessage {
   id: string;
   role: string;

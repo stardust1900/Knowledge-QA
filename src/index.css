@@ -1,49 +1,55 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Instrument+Serif:ital@0;1&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+SC:wght@400;500;600&display=swap');
 
 :root {
+  color-scheme: light;
+
   /* ── Backgrounds ── */
-  --bg-primary: #0f1117;
-  --bg-secondary: #1a1d27;
-  --bg-tertiary: #242832;
-  --bg-card: #1e222c;
+  --bg-primary: #f5f2ea;
+  --bg-secondary: #fcfaf5;
+  --bg-tertiary: #efebe1;
+  --bg-card: #fffdf8;
+  --bg-elevated: #ffffff;
 
   /* ── Text ── */
-  --text-primary: #e8e6e3;
-  --text-secondary: #9ca3af;
-  --text-muted: #6b7280;
+  --text-primary: #202822;
+  --text-secondary: #58635c;
+  --text-muted: #6e7871;
 
-  /* ── Accent (warm amber) ── */
-  --accent: #d4a853;
-  --accent-dim: #d4a85320;
-  --accent-hover: #e0b865;
-  --accent-glow: rgba(212, 168, 83, 0.12);
-  --accent-subtle: rgba(212, 168, 83, 0.07);
+  /* ── Accent (muted celadon) ── */
+  --accent: #4f6f5d;
+  --accent-hover: #355241;
+  --accent-dim: rgba(79, 111, 93, 0.10);
+  --accent-glow: rgba(79, 111, 93, 0.18);
+  --accent-subtle: rgba(79, 111, 93, 0.06);
+  --seal: #a65b45;
+  --seal-dim: rgba(166, 91, 69, 0.10);
 
   /* ── Borders ── */
-  --border: #2a2f3a;
-  --border-accent: #d4a85340;
+  --border: #dfe3dc;
+  --border-strong: #c9d1c9;
+  --border-accent: #b6c8bb;
 
   /* ── Semantic ── */
-  --error: #ef4444;
-  --success: #10b981;
+  --error: #a8443a;
+  --success: #3f7b5f;
 
   /* ── Typography ── */
-  --font-heading: 'Instrument Serif', Georgia, serif;
-  --font-body: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-heading: 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
+  --font-body: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
   --font-mono: 'IBM Plex Mono', 'Fira Code', monospace;
 
   /* ── Radii ── */
-  --radius-lg: 16px;
-  --radius: 12px;
+  --radius-lg: 14px;
+  --radius: 10px;
   --radius-sm: 8px;
-  --radius-xs: 6px;
+  --radius-xs: 5px;
 
   /* ── Shadows ── */
-  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.3), 0 8px 32px rgba(0, 0, 0, 0.2);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --shadow-card: 0 1px 2px rgba(38, 48, 41, 0.04), 0 14px 38px rgba(38, 48, 41, 0.06);
+  --shadow-md: 0 12px 42px rgba(38, 48, 41, 0.10);
   --shadow-focus: 0 0 0 3px var(--accent-glow);
 
-  --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition: 180ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 *, *::before, *::after {
@@ -55,11 +61,15 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  scroll-behavior: smooth;
 }
 
 body {
   font-family: var(--font-body);
-  background-color: var(--bg-primary);
+  background:
+    radial-gradient(ellipse 70% 46% at 50% -8%, rgba(79, 111, 93, 0.085), transparent 62%),
+    linear-gradient(180deg, #f8f5ee 0%, #f3f0e8 100%);
+  background-attachment: fixed;
   min-height: 100vh;
   min-height: 100dvh;
   color: var(--text-primary);
@@ -67,7 +77,7 @@ body {
   flex-direction: column;
   align-items: center;
   padding: 0;
-  line-height: 1.6;
+  line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -82,13 +92,13 @@ body {
 }
 
 ::selection {
-  background: var(--accent-dim);
-  color: var(--accent);
+  background: var(--accent);
+  color: #fffdf8;
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
@@ -96,8 +106,8 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 3px;
+  background: #cbd3cc;
+  border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
@@ -110,6 +120,7 @@ button {
   border: none;
   background: none;
   color: inherit;
+  -webkit-tap-highlight-color: transparent;
 }
 
 input, textarea {
@@ -127,4 +138,13 @@ a {
 
 a:hover {
   text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

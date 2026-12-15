@@ -1,8 +1,8 @@
+import { useCallback, useState } from "react";
 import { I18nProvider, LangToggle, useT } from "./i18n";
 import RagChat from "./components/RagChat";
 import KnowledgeBaseSummary from "./components/KnowledgeBaseSummary";
-import GitHubLink from "./components/GitHubLink";
-import DeployLink from "./components/DeployLink";
+import DocumentBrowser from "./components/DocumentBrowser";
 import { useConversationId } from "./conversation";
 import "./App.css";
 
@@ -11,8 +11,6 @@ export default function App() {
     <I18nProvider>
       <LangToggle />
       <AppInner />
-      <GitHubLink />
-      <DeployLink />
     </I18nProvider>
   );
 }
@@ -20,6 +18,18 @@ export default function App() {
 function AppInner() {
   const { t } = useT();
   const conversationId = useConversationId();
+  const [documentBrowserOpen, setDocumentBrowserOpen] = useState(false);
+  const [initialDocId, setInitialDocId] = useState<string | undefined>();
+
+  const openDocumentBrowser = useCallback((docId?: string) => {
+    setInitialDocId(docId);
+    setDocumentBrowserOpen(true);
+  }, []);
+
+  const closeDocumentBrowser = useCallback(() => {
+    setDocumentBrowserOpen(false);
+  }, []);
+
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -32,9 +42,18 @@ function AppInner() {
         </div>
       </header>
       <main className="app-main">
-        <KnowledgeBaseSummary conversationId={conversationId} />
-        <RagChat />
+        <KnowledgeBaseSummary
+          conversationId={conversationId}
+          onOpenDocuments={openDocumentBrowser}
+        />
+        <RagChat onOpenDocument={openDocumentBrowser} />
       </main>
+      <DocumentBrowser
+        open={documentBrowserOpen}
+        initialDocId={initialDocId}
+        conversationId={conversationId}
+        onClose={closeDocumentBrowser}
+      />
     </div>
   );
 }

@@ -15,6 +15,7 @@ interface Props {
   pageCount?: number;
   totalChars?: number;
   content?: CitationPage[];
+  onOpenDocument?: (docId?: string) => void;
 }
 
 export default function CitationCard({
@@ -24,6 +25,7 @@ export default function CitationCard({
   pageCount,
   totalChars,
   content,
+  onOpenDocument,
 }: Props) {
   const { t, lang } = useT();
   const [expandedPages, setExpandedPages] = useState<Record<number, boolean>>({});
@@ -84,7 +86,18 @@ export default function CitationCard({
               <line x1="16" y1="17" x2="8" y2="17" />
               <polyline points="10,9 9,9 8,9" />
             </svg>
-            <span className="citation-doc-name">{docName || t("citation.unknownDoc")}</span>
+            {onOpenDocument ? (
+              <button
+                type="button"
+                className="citation-doc-name citation-doc-name--button"
+                onClick={() => onOpenDocument(docId)}
+                title={t("citation.openDocument")}
+              >
+                {docName || t("citation.unknownDoc")}
+              </button>
+            ) : (
+              <span className="citation-doc-name">{docName || t("citation.unknownDoc")}</span>
+            )}
           </div>
           <div className="citation-badge">{t("citation.badge")}</div>
         </div>

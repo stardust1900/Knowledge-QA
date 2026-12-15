@@ -11,6 +11,7 @@ const en = {
   "kb.indexed": "Indexed",
   "kb.entries": "entries",
   "kb.retry": "Retry",
+  "kb.viewDocuments": "View knowledge base documents",
 
   // RagChat
   "chat.title": "Knowledge Query",
@@ -25,10 +26,16 @@ const en = {
   "chat.agent": "Agent",
   "chat.error": "Request failed. Please check if the backend service is running.",
   "chat.stopped": "⏹ *Generation stopped*",
+  "chat.quotaPlaceholder": "Daily question limit reached",
+
+  // Daily question quota
+  "quota.remaining": "Today",
+  "quota.unit": "left",
+  "quota.exhausted": "You've used all 3 questions today. Resets at 00:00 tomorrow.",
 
   // Preset questions
-  "preset.1": "What is context.store provided by EdgeOne Makers?",
-  "preset.2": "What are EdgeOne Makers' file-based routing rules?",
+  "preset.1": "How should we understand “The Tao that can be told is not the eternal Tao”?",
+  "preset.2": "What does “governing by non-action” mean in the Tao Te Ching?",
 
   // Citation
   "citation.badge": "VERIFIED SOURCE",
@@ -39,11 +46,33 @@ const en = {
   "citation.expand": "Expand",
   "citation.collapse": "Collapse",
   "citation.unknownDoc": "Unknown Document",
+  "citation.openDocument": "Preview document",
+
+  // Document browser
+  "documentBrowser.eyebrow": "Knowledge Base",
+  "documentBrowser.title": "Documents",
+  "documentBrowser.close": "Close",
+  "documentBrowser.documents": "Documents",
+  "documentBrowser.search": "Search document names...",
+  "documentBrowser.loading": "Loading documents...",
+  "documentBrowser.loadError": "Failed to load documents",
+  "documentBrowser.empty": "No matching documents",
+  "documentBrowser.selectDoc": "Select a document to preview its original file",
+  "documentBrowser.noSelection": "Select a document",
+  "documentBrowser.missingSource": "This document has no source file. Run npm run prepare-rag again.",
+  "documentBrowser.previewError": "Failed to preview the original file",
+  "documentBrowser.previewLoading": "Loading preview...",
+  "documentBrowser.unsupported": "This format cannot be previewed in the browser. Open the original file instead.",
+  "documentBrowser.openOriginal": "Open original",
+  "documentBrowser.download": "Download",
+  "documentBrowser.pages": "pages",
+  "documentBrowser.truncated": "Large file: showing the first 200,000 characters",
 
   // Aria labels (button hover/screen-reader)
   "aria.refreshStats": "Refresh stats",
   "aria.clearConversation": "Clear conversation",
   "aria.copyContent": "Copy content",
+  "aria.quota": "Questions remaining today",
 
   // Language toggle
   "lang.switch": "中文",

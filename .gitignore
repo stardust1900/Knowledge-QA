@@ -8,6 +8,9 @@ dist/
 build/
 skills-lock.json
 
+# Generated RAG knowledge base (rebuild with `npm run prepare-rag`)
+agents/_data/
+
 # EdgeOne generated/runtime files
 .edgeone/
 .edgeone.zip
@@ -16,8 +19,8 @@ skills-lock.json
 
 # Environment variables
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # OS
 .DS_Store
@@ -52,6 +55,9 @@ pnpm-debug.log*
 __pycache__/
 *.py[cod]
 *.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # Misc
 .npm
@@ -63,4 +69,4 @@ coverage/
 CLAUDE.md
 AGENTS.md
 
-.codebuddy
+.codebuddy/

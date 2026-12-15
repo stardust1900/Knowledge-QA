@@ -4,13 +4,23 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
+function getPythonMajor(command) {
+  const probe = spawnSync(
+    command,
+    ["-c", "import sys; print(sys.version_info[0])"],
+    { encoding: "utf8" }
+  );
+  if (probe.status !== 0) return null;
+  const major = Number.parseInt(probe.stdout.trim(), 10);
+  return Number.isInteger(major) ? major : null;
+}
+
 function resolvePython() {
   if (process.env.PYTHON) return process.env.PYTHON;
-  for (const candidate of ["python", "python3"]) {
-    const probe = spawnSync(candidate, ["--version"], { stdio: "ignore" });
-    if (probe.status === 0) return candidate;
+  for (const candidate of ["python3", "python"]) {
+    if (getPythonMajor(candidate) === 3) return candidate;
   }
-  return "python";
+  return "python3";
 }
 
 const python = resolvePython();

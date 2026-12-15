@@ -1,24 +1,18 @@
 import { useState, useEffect, useCallback } from "react";
-import { API, conversationHeaders } from "../api";
+import { fetchRagStats, type RagStats } from "../api";
 import { useT } from "../i18n";
 import "./KnowledgeBaseSummary.css";
 
 interface Props {
   /** Shared conversation id; EdgeOne uses it as a header, local mode does not. */
   conversationId: string;
+  onOpenDocuments: (docId?: string) => void;
 }
 
-interface RagDocument {
-  pages?: number;
-}
-
-interface RagStats {
-  documents?: RagDocument[];
-  totalBytes?: number;
-  total?: number;
-}
-
-export default function KnowledgeBaseSummary({ conversationId }: Props) {
+export default function KnowledgeBaseSummary({
+  conversationId,
+  onOpenDocuments,
+}: Props) {
   const { t } = useT();
   const [stats, setStats] = useState<RagStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -30,16 +24,7 @@ export default function KnowledgeBaseSummary({ conversationId }: Props) {
     try {
       // Keep the EdgeOne contract (POST + JSON body) so the same request works
       // in local mode. The conversation header is added only on EdgeOne.
-      const res = await fetch(API.ragStats, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...conversationHeaders(conversationId),
-        },
-        body: "{}",
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
+      const data = await fetchRagStats(conversationId);
       setStats(data);
     } catch (err) {
       setError(err instanceof Error ? err : new Error(String(err)));
@@ -114,12 +99,18 @@ export default function KnowledgeBaseSummary({ conversationId }: Props) {
 
       {!error && (
         <div className="kb-stats-row">
-          <div className="kb-stat">
+          <button
+            type="button"
+            className="kb-stat kb-stat--button"
+            onClick={() => onOpenDocuments()}
+            title={t("kb.viewDocuments")}
+            aria-label={t("kb.viewDocuments")}
+          >
             <span className="kb-stat-value">
               {loading ? "—" : stats?.documents?.length ?? "—"}
             </span>
             <span className="kb-stat-label">{t("kb.documents")}</span>
-          </div>
+          </button>
           <div className="kb-stat-divider" />
           <div className="kb-stat">
             <span className="kb-stat-value">

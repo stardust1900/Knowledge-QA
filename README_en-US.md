@@ -1,6 +1,6 @@
 # RAG Agent
 
-A retrieval-augmented chat agent on EdgeOne Makers — answers questions over a local PDF knowledge base with citation-backed responses, streamed over SSE. Backend uses the OpenAI Agents SDK (Python).
+A retrieval-augmented chat agent on EdgeOne Makers — answers questions over a local knowledge base (PDF / Markdown / plain text / Word) with citation-backed responses, streamed over SSE. Backend uses the OpenAI Agents SDK (Python).
 
 **Framework:** OpenAI Agents SDK · **Category:** File Processing <!-- TODO: confirm --> · **Language:** Python
 
@@ -10,13 +10,17 @@ A retrieval-augmented chat agent on EdgeOne Makers — answers questions over a 
 
 ## Overview
 
-A working enterprise-style RAG template: drop PDFs into `public/prepare-rag/files/`, run one script, and the agent answers grounded questions with page-level citations. The retrieval layer is a small filesystem-backed loader — no vector DB, no extra service to operate — so the template stays readable. Replace the loader with your own retrieval and the rest of the pipeline keeps working.
+A working enterprise-style RAG template: drop PDF, Markdown, plain text, or Word documents into `public/prepare-rag/files/`, run one script, and the agent answers grounded questions with page-level citations. PDFs keep their original page numbers; MD/TXT/DOCX files are split into logical pages by character count. The retrieval layer is a small filesystem-backed loader — no vector DB, no extra service to operate — so the template stays readable.
 
 - **Citation-backed answers** — every claim links back to a specific document + page via `search_document` and `fetch_pages` tools.
 - **Streaming + tool visibility** — the UI surfaces `tool-input-available` / `tool-output-available` events so users see which sources the agent reads, in real time.
-- **Filesystem knowledge base** — `prepare_rag_data.py` extracts PDFs into `agents/_data/{docId}/pages/{n}.txt`; `_loader.py` reads them at request time, path-traversal-safe.
+- **Multi-format knowledge base** — `prepare_rag_data.py` extracts PDF / MD / TXT / DOCX into `agents/_data/{docId}/pages/{n}.txt`; `_loader.py` reads them at request time, path-traversal-safe.
+- **Document browser with original-file preview** — click the document count or a citation's document name to open a two-pane document library. PDFs use the browser viewer, Word files render in-app via `docx-preview`, and TXT/Markdown display as plain text.
+- **Optional structure sidecar** — `filename.json` (or `filename.extension.json`) is written as `structure.json` and is never indexed as a standalone document.
 - **Sticky session memory** — `context.store.openai_session(conversation_id)` keeps multi-turn context within a conversation; the stateless `/history` cloud function rehydrates the chat after a refresh.
 - **Honest stop** — `/stop` calls `context.utils.abort_active_run()` to interrupt the LLM call mid-stream.
+
+> **Preview exposure warning**: original files are served statically from `public/prepare-rag/files/` and are copied into `dist/`. Do not place sensitive documents there; use an authenticated backend stream instead when access control is required.
 
 ## Environment Variables
 
@@ -54,7 +58,7 @@ python -m pip install -r server/requirements.txt
 python -m pip install -r public/prepare-rag/requirements.txt
 cp .env.example .env       # then fill in AI_GATEWAY_API_KEY / AI_GATEWAY_BASE_URL
 
-# Drop PDFs into public/prepare-rag/files/, then build the knowledge base
+# Drop PDF / MD / TXT / DOCX files into public/prepare-rag/files/, then build the knowledge base
 npm run prepare-rag
 
 npm run dev
@@ -90,10 +94,10 @@ rag-agent/
 ├── cloud-functions/                 # Stateless EdgeOne Makers Python cloud functions
 │   ├── history/index.py            # POST /history — load conversation messages
 │   └── _logger.py                  # Logger utility
-├── public/prepare-rag/              # PDF → structured text pipeline
+├── public/prepare-rag/              # Multi-format → structured text pipeline
 │   ├── prepare_rag_data.py
-│   ├── requirements.txt
-│   └── files/                      # Drop your source PDFs here
+│   ├── requirements.txt            # pypdf + python-docx
+│   └── files/                      # Drop PDF / MD / TXT / DOCX sources here
 ├── server/                          # Local FastAPI adapter (local development only)
 │   ├── local_app.py                 # Routes and SSE streaming
 │   ├── runtime.py                   # Local runtime compatible with EdgeOne context
@@ -108,6 +112,7 @@ rag-agent/
 │   └── components/
 │       ├── RagChat.tsx             # Chat UI with streaming + tool visibility
 │       ├── CitationCard.tsx        # Source citation display
+│       ├── DocumentBrowser.tsx     # Two-pane document list + original-file preview
 │       └── KnowledgeBaseSummary.tsx
 ├── package.json
 ├── edgeone.json                     # framework=openai-agents-sdk, agents.timeout=300, sandbox.timeout=300
@@ -122,7 +127,7 @@ rag-agent/
 
 End-to-end:
 
-1. **Build the knowledge base (offline)** — `prepare_rag_data.py` reads PDFs from `public/prepare-rag/files/` and writes `agents/_data/{docId}/meta.json` + `pages/{n}.txt` (plus an optional `structure.json` page-tree). `agents/_data/index.json` is the document manifest.
+1. **Build the knowledge base (offline)** — `prepare_rag_data.py` reads PDF / MD / TXT / DOCX from `public/prepare-rag/files/` and writes `agents/_data/{docId}/meta.json` + `pages/{n}.txt` (plus an optional `structure.json` page-tree). `agents/_data/index.json` is the document manifest, and `meta.type` records the real source format.
 2. **Request entry** — `POST /chat` (handled by `agents/chat/index.py`) pulls history via `context.store.openai_session(conversation_id)` and starts an OpenAI Agents SDK run for the `_agent.py` agent definition.
 3. **LLM ↔ tools loop** — the agent has access to two tools defined in `_tools.py`:
    - `search_document(query)` — retrieves candidate pages from the local knowledge base
@@ -135,8 +140,8 @@ Sandbox credentials are injected by the runtime — no local sandbox config is n
 
 The bundled sample knowledge base includes:
 
-- **EdgeOne-Pages-Platform-Guide.pdf** — platform architecture, `context.store`, SSE streaming, deployment.
-- **Building-RAG-Applications.pdf** — RAG patterns, retrieval strategies, citations, evaluation.
+- **对话存储.pdf** — conversation storage, `context.store`, SSE streaming.
+- **概览.pdf** — RAG patterns, retrieval strategies, citations, evaluation.
 
 ## Resources
 

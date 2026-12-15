@@ -1,6 +1,6 @@
 # RAG Agent
 
-跑在 EdgeOne Makers 上的检索增强对话 Agent：基于本地 PDF 知识库回答问题，并附带页级引用，全程 SSE 流式返回。后端使用 OpenAI Agents SDK（Python）。
+跑在 EdgeOne Makers 上的检索增强对话 Agent：基于本地知识库（PDF / Markdown / 纯文本 / Word）回答问题，并附带页级引用，全程 SSE 流式返回。后端使用 OpenAI Agents SDK（Python）。
 
 **Framework：** OpenAI Agents SDK · **Category：** File Processing <!-- TODO: confirm --> · **Language：** Python
 
@@ -10,13 +10,17 @@
 
 ## 概述
 
-一个完整能跑的企业 RAG 模板：把 PDF 丢进 `public/prepare-rag/files/`，跑一条命令构建知识库，Agent 就能基于这些资料回答问题并给出页级引用。检索层是一个文件系统加载器 —— 没有向量库、没有额外服务要运维 —— 模板因此保持可读。把 loader 换成你自己的检索实现，整套流水线照常工作。
+一个完整能跑的企业 RAG 模板：把 PDF、Markdown、纯文本或 Word 文档放进 `public/prepare-rag/files/`，跑一条命令构建知识库，Agent 就能基于这些资料回答问题并给出页级引用。PDF 按原始页码索引；Markdown、TXT、DOCX 按固定字符数切分为逻辑页。检索层是一个文件系统加载器 —— 没有向量库、没有额外服务要运维 —— 模板因此保持可读。
 
 - **带引用的回答** —— 每条结论都通过 `search_document` 与 `fetch_pages` 工具回链到具体文档与页码。
 - **流式 + 工具可视化** —— UI 实时渲染 `tool-input-available` / `tool-output-available` 事件，让用户看到 Agent 正在读哪些来源。
-- **文件系统知识库** —— `prepare_rag_data.py` 把 PDF 抽取为 `agents/_data/{docId}/pages/{n}.txt`；`_loader.py` 在请求时按需读取，且做路径穿越保护。
+- **多格式知识库** —— `prepare_rag_data.py` 把 PDF / MD / TXT / DOCX 抽取为 `agents/_data/{docId}/pages/{n}.txt`；`_loader.py` 在请求时按需读取，且做路径穿越保护。
+- **文档浏览与原始文件预览** —— 点击知识库“文档”统计或引用卡片中的文档名，打开双栏文档库；PDF 使用浏览器阅读器预览，Word 通过 `docx-preview` 在弹窗内渲染，TXT/Markdown 以纯文本显示。
+- **同名结构索引** —— `文件名.json`（或 `文件名.扩展名.json`）会作为可选的 PageIndex sidecar 写入 `structure.json`，不会被当作独立文档索引。
 - **会话粘性记忆** —— `context.store.openai_session(conversation_id)` 保留多轮上下文；无状态的 `/history` cloud function 用于刷新页面后恢复对话。
 - **可信中断** —— `/stop` 通过 `context.utils.abort_active_run()` 真正中断正在进行的 LLM 调用。
+
+> **预览文件公开提示**：原始文件通过 `public/prepare-rag/files/` 静态访问，会随 `dist/` 一起部署。请勿把敏感文档直接放入该目录；需要权限控制时，应改为后端鉴权后流式读取。
 
 ## 环境变量
 
@@ -54,7 +58,7 @@ python -m pip install -r server/requirements.txt
 python -m pip install -r public/prepare-rag/requirements.txt
 cp .env.example .env       # 然后填入 AI_GATEWAY_API_KEY / AI_GATEWAY_BASE_URL
 
-# 把 PDF 放到 public/prepare-rag/files/，再构建知识库
+# 把 PDF / MD / TXT / DOCX 放到 public/prepare-rag/files/，再构建知识库
 npm run prepare-rag
 
 npm run dev
@@ -90,10 +94,10 @@ rag-agent/
 ├── cloud-functions/                 # 无状态的 EdgeOne Makers Python cloud functions
 │   ├── history/index.py            # POST /history —— 拉取对话消息
 │   └── _logger.py                  # 日志工具
-├── public/prepare-rag/              # PDF → 结构化文本流水线
+├── public/prepare-rag/              # 多格式 → 结构化文本流水线
 │   ├── prepare_rag_data.py
-│   ├── requirements.txt
-│   └── files/                      # 在这里放置源 PDF
+│   ├── requirements.txt            # pypdf + python-docx
+│   └── files/                      # 放置 PDF / MD / TXT / DOCX 源文件
 ├── server/                          # 本地 FastAPI 适配层（仅本地开发使用）
 │   ├── local_app.py                 # 路由与 SSE 流式响应
 │   ├── runtime.py                   # 兼容 EdgeOne context 的本地运行时
@@ -108,6 +112,7 @@ rag-agent/
 │   └── components/
 │       ├── RagChat.tsx             # 流式 + 工具可视化的对话 UI
 │       ├── CitationCard.tsx        # 来源引用展示
+│       ├── DocumentBrowser.tsx     # 双栏文档列表与原始文件预览
 │       └── KnowledgeBaseSummary.tsx
 ├── package.json
 ├── edgeone.json                     # framework=openai-agents-sdk，agents.timeout=300，sandbox.timeout=300
@@ -122,7 +127,7 @@ rag-agent/
 
 端到端流程：
 
-1. **构建知识库（离线）**：`prepare_rag_data.py` 从 `public/prepare-rag/files/` 读 PDF，输出 `agents/_data/{docId}/meta.json` + `pages/{n}.txt`（可选 `structure.json` 页面树）。`agents/_data/index.json` 是文档清单。
+1. **构建知识库（离线）**：`prepare_rag_data.py` 从 `public/prepare-rag/files/` 读取 PDF / MD / TXT / DOCX，输出 `agents/_data/{docId}/meta.json` + `pages/{n}.txt`（可选 `structure.json` 页面树）。`agents/_data/index.json` 是文档清单；`meta.type` 记录真实来源格式。
 2. **请求入口**：`POST /chat`（由 `agents/chat/index.py` 处理）通过 `context.store.openai_session(conversation_id)` 拉取历史，并启动 `_agent.py` 中定义的 OpenAI Agents SDK Agent。
 3. **LLM ↔ 工具循环**：Agent 拥有 `_tools.py` 中定义的两个工具：
    - `search_document(query)` —— 从本地知识库检索候选页
@@ -135,8 +140,8 @@ rag-agent/
 
 内置的示例知识库：
 
-- **EdgeOne-Pages-Platform-Guide.pdf** —— 平台架构、`context.store`、SSE 流、部署。
-- **Building-RAG-Applications.pdf** —— RAG 模式、检索策略、引用、评测。
+- **对话存储.pdf** —— 会话存储、`context.store`、SSE 流。
+- **概览.pdf** —— RAG 模式、检索策略、引用、评测。
 
 ## 资源
 

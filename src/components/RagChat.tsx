@@ -4,6 +4,7 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { sendMessageStream, fetchConversationHistory, stopAgent } from "../api";
 import { getConversationId, setConversationId, useConversationId } from "../conversation";
+import { consumeQuestion, useDailyQuota } from "../quota";
 import CitationCard from "./CitationCard";
 import { useT } from "../i18n";
 import "./RagChat.css";
@@ -92,7 +93,11 @@ function normalizeMarkdown(content: string): string {
 // Module-level dedup flag — outside React lifecycle, unaffected by StrictMode
 let _historyFetchInFlight = false;
 
-export default function RagChat() {
+interface Props {
+  onOpenDocument?: (docId?: string) => void;
+}
+
+export default function RagChat({ onOpenDocument }: Props) {
   const { t } = useT();
   const conversationId = useConversationId();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -100,6 +105,9 @@ export default function RagChat() {
   const [status, setStatus] = useState<"idle" | "streaming">("idle");
   const [error, setError] = useState<Error | null>(null);
   const [historyLoading, setHistoryLoading] = useState(true);
+  const quota = useDailyQuota();
+  const isStreaming = status === "streaming";
+  const quotaExhausted = quota.remaining <= 0;
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
@@ -151,7 +159,12 @@ export default function RagChat() {
   const handleSend = useCallback(
     (text?: string) => {
       const trimmed = (text || input).trim();
-      if (!trimmed) return;
+      if (!trimmed || isStreaming) return;
+
+      // Read and decrement the daily allowance immediately before sending.
+      // Failed/stopped requests intentionally still count as one question.
+      if (!consumeQuestion()) return;
+
       setInput("");
       setError(null);
 
@@ -282,7 +295,7 @@ export default function RagChat() {
 
       abortCtrlRef.current = ctrl;
     },
-    [input]
+    [input, isStreaming, t]
   );
 
   const handleStop = useCallback(() => {
@@ -332,11 +345,9 @@ export default function RagChat() {
   };
 
   const handlePreset = (question: string) => {
-    setInput("");
+    if (isStreaming || quotaExhausted) return;
     handleSend(question);
   };
-
-  const isStreaming = status === "streaming";
 
   // Extract citations from assistant message parts
   const extractCitations = (parts: ChatPart[] | undefined): CitationData[] => {
@@ -401,6 +412,7 @@ export default function RagChat() {
                   key={q}
                   className="preset-chip"
                   onClick={() => handlePreset(q)}
+                  disabled={isStreaming || quotaExhausted}
                 >
                   {q}
                 </button>
@@ -431,6 +443,7 @@ export default function RagChat() {
                   pageCount={citation.pageCount}
                   totalChars={citation.totalChars}
                   content={citation.content}
+                  onOpenDocument={onOpenDocument}
                 />
               ))}
           </div>
@@ -471,7 +484,7 @@ export default function RagChat() {
               key={q}
               className="preset-chip preset-chip--small"
               onClick={() => handlePreset(q)}
-              disabled={isStreaming}
+              disabled={isStreaming || quotaExhausted}
             >
               {q}
             </button>
@@ -479,39 +492,73 @@ export default function RagChat() {
         </div>
       )}
 
-      <div className="chat-input-bar">
-        <input
-          type="text"
-          className="chat-input"
-          placeholder={t("chat.placeholder")}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-          disabled={isStreaming}
-        />
-        <button
-          className="chat-send-btn"
-          onClick={() => handleSend()}
-          disabled={!input.trim() || isStreaming}
+      <div className="chat-composer">
+        <div
+          className={`chat-quota-bar${quotaExhausted ? " chat-quota-bar--exhausted" : ""}`}
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          aria-label={t("aria.quota")}
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="22" y1="2" x2="11" y2="13" />
-            <polygon points="22 2 15 22 11 13 2 9 22 2" />
-          </svg>
-        </button>
-        <button
-          className="chat-clear-circle-btn"
-          onClick={handleClear}
-          disabled={isStreaming}
-          title={t("aria.clearConversation")}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="3 6 5 6 21 6" />
-            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-            <path d="M10 11v6" />
-            <path d="M14 11v6" />
-          </svg>
-        </button>
+          {quotaExhausted ? (
+            <span className="chat-quota-exhausted">{t("quota.exhausted")}</span>
+          ) : (
+            <>
+              <span className="chat-quota-label">{t("quota.remaining")}</span>
+              <span className="chat-quota-count">
+                <strong>{quota.remaining}</strong>
+                <span className="chat-quota-divider">/</span>
+                {quota.limit}
+              </span>
+              <span className="chat-quota-unit">{t("quota.unit")}</span>
+              <span className="chat-quota-dots" aria-hidden="true">
+                {Array.from({ length: quota.limit }, (_, index) => (
+                  <span
+                    key={index}
+                    className={`chat-quota-dot${index < quota.remaining ? " chat-quota-dot--active" : ""}`}
+                  />
+                ))}
+              </span>
+            </>
+          )}
+        </div>
+
+        <div className="chat-input-bar">
+          <input
+            type="text"
+            className="chat-input"
+            placeholder={
+              quotaExhausted ? t("chat.quotaPlaceholder") : t("chat.placeholder")
+            }
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            disabled={isStreaming || quotaExhausted}
+          />
+          <button
+            className="chat-send-btn"
+            onClick={() => handleSend()}
+            disabled={!input.trim() || isStreaming || quotaExhausted}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13" />
+              <polygon points="22 2 15 22 11 13 2 9 22 2" />
+            </svg>
+          </button>
+          <button
+            className="chat-clear-circle-btn"
+            onClick={handleClear}
+            disabled={isStreaming}
+            title={t("aria.clearConversation")}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6" />
+              <path d="M14 11v6" />
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
   );
