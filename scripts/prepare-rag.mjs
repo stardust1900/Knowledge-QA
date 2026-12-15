@@ -1,10 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cacheIndex = path.join(root, "agents", "_data", "index.json");
+const filesDir = path.join(root, "public", "prepare-rag", "files");
 const allowCached = process.argv.includes("--allow-cached");
 const hasCache = existsSync(cacheIndex);
 
@@ -54,32 +55,64 @@ if (!python) {
 }
 
 const pythonEnv = { ...process.env, PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1" };
-const depsAvailable =
-  spawnSync(python, ["-c", "import pypdf, docx"], { stdio: "ignore" }).status === 0;
+
+function getRequiredPackages() {
+  let entries = [];
+  try {
+    entries = readdirSync(filesDir);
+  } catch {
+    return [];
+  }
+
+  const extensions = new Set(entries.map((name) => path.extname(name).toLowerCase()));
+  const packages = [];
+  if (extensions.has(".pdf")) packages.push({ module: "pypdf", spec: "pypdf>=4.0.0" });
+  if (extensions.has(".docx")) packages.push({ module: "docx", spec: "python-docx>=1.1.0" });
+  return packages;
+}
+
+function hasRequiredDeps(packages) {
+  if (packages.length === 0) return true;
+  const importCode = `import ${packages.map((item) => item.module).join(", ")}`;
+  return spawnSync(python, ["-c", importCode], { stdio: "ignore", env: pythonEnv }).status === 0;
+}
+
+const requiredPackages = getRequiredPackages();
+let depsAvailable = hasRequiredDeps(requiredPackages);
 
 // Deployment builds should not fail just because optional Python packages are
 // absent when generated knowledge-base data is already available.
 if (!depsAvailable) {
   if (allowCached && hasCache) {
     console.warn(
-      "[prepare-rag] Python packages pypdf/python-docx are missing; keeping existing agents/_data. Install public/prepare-rag/requirements.txt when source documents change."
+      "[prepare-rag] Required Python packages are missing; keeping existing agents/_data. Install public/prepare-rag/requirements.txt when source documents change."
     );
     process.exit(0);
   }
 
   if (allowCached) {
-    const requirementsPath = path.join(root, "public", "prepare-rag", "requirements.txt");
-    console.warn("[prepare-rag] Installing Python dependencies for the knowledge base...");
+    const specs = requiredPackages.map((item) => item.spec);
+    console.warn(`[prepare-rag] Installing Python dependencies: ${specs.join(", ")}`);
     const install = spawnSync(
       python,
-      ["-m", "pip", "install", "--disable-pip-version-check", "-r", requirementsPath],
+      ["-m", "pip", "install", "--disable-pip-version-check", "--no-input", ...specs],
       { cwd: root, stdio: "inherit", env: pythonEnv }
     );
-    if (install.error || install.status !== 0) {
+
+    // Some managed Python environments (e.g. pyenv) return a non-zero status
+    // from post-install rehash hooks even though the packages are installed.
+    depsAvailable = hasRequiredDeps(requiredPackages);
+    if (!depsAvailable) {
+      const detail = install.error ? install.error.message : `exit code ${install.status}`;
       console.error(
-        "[prepare-rag] Failed to install public/prepare-rag/requirements.txt. Commit agents/_data or install the dependencies in the build environment."
+        `[prepare-rag] Failed to install Python dependencies (${detail}). Commit agents/_data or install public/prepare-rag/requirements.txt in the build environment.`
       );
       process.exit(1);
+    }
+    if (install.status !== 0) {
+      console.warn(
+        "[prepare-rag] pip reported a non-zero exit after installation, but the required packages are importable; continuing."
+      );
     }
   }
 }
