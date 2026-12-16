@@ -11,7 +11,7 @@
 
 .citation-card:hover {
   border-color: var(--border-accent);
-  box-shadow: 0 6px 22px rgba(38, 48, 41, 0.06);
+  box-shadow: 0 6px 22px rgba(180, 83, 9, 0.06);
 }
 
 /* ── Thin Accent Rule (left) ───────────── */

@@ -19,7 +19,7 @@
   justify-content: space-between;
   padding: 15px 20px;
   border-bottom: 1px solid var(--border);
-  background: rgba(252, 250, 245, 0.82);
+  background: rgba(255, 251, 245, 0.82);
 }
 
 .chat-header-left {
@@ -33,7 +33,7 @@
   height: 7px;
   border-radius: 50%;
   background: var(--success);
-  box-shadow: 0 0 0 3px rgba(63, 123, 95, 0.10);
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.10);
   animation: pulse-green 2.4s ease-in-out infinite;
 }
 
@@ -142,7 +142,7 @@
   padding: 11px 20px;
   border-top: 1px solid var(--border);
   justify-content: flex-start;
-  background: rgba(252, 250, 245, 0.55);
+  background: rgba(255, 251, 245, 0.55);
 }
 
 .preset-chip {
@@ -312,14 +312,14 @@
   padding: 4px 9px;
   border-radius: var(--radius-xs);
   color: var(--error);
-  border: 1px solid rgba(168, 68, 58, 0.28);
+  border: 1px solid rgba(244, 63, 94, 0.28);
   transition: all var(--transition);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 
 .stop-btn:hover {
-  background: rgba(168, 68, 58, 0.07);
+  background: rgba(244, 63, 94, 0.07);
   border-color: var(--error);
 }
 
@@ -329,8 +329,8 @@
   align-items: center;
   gap: 10px;
   padding: 11px 14px;
-  background: rgba(168, 68, 58, 0.06);
-  border: 1px solid rgba(168, 68, 58, 0.22);
+  background: rgba(244, 63, 94, 0.06);
+  border: 1px solid rgba(244, 63, 94, 0.22);
   border-radius: var(--radius-sm);
   color: var(--error);
   font-size: 0.82rem;
@@ -339,7 +339,7 @@
 /* ── Quota & Input Bar ─────────────────── */
 .chat-composer {
   border-top: 1px solid var(--border);
-  background: rgba(252, 250, 245, 0.9);
+  background: rgba(255, 251, 245, 0.9);
 }
 
 .chat-quota-bar {
@@ -456,7 +456,7 @@
   width: 42px;
   height: 42px;
   border-radius: var(--radius-sm);
-  background: var(--accent);
+  background: linear-gradient(135deg, #F97316, #F59E0B);
   color: #fffdf8;
   display: flex;
   align-items: center;
@@ -468,7 +468,7 @@
 .chat-send-btn:hover:not(:disabled) {
   background: var(--accent-hover);
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(79, 111, 93, 0.20);
+  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.20);
 }
 
 .chat-send-btn:active:not(:disabled) {
@@ -659,7 +659,7 @@
 /* ─ Code blocks ─ */
 .message-content pre {
   position: relative;
-  background: #f3f0e8;
+  background: #FFF4E8;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   margin: 0.7em 0;

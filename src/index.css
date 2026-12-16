@@ -1,52 +1,52 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Noto+Serif+SC:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap');
 
 :root {
   color-scheme: light;
 
   /* ── Backgrounds ── */
-  --bg-primary: #f5f2ea;
-  --bg-secondary: #fcfaf5;
-  --bg-tertiary: #efebe1;
-  --bg-card: #fffdf8;
-  --bg-elevated: #ffffff;
+  --bg-primary: #FFFBF5;
+  --bg-secondary: #FFF4E8;
+  --bg-tertiary: #FBE6D2;
+  --bg-card: rgba(255, 255, 255, 0.78);
+  --bg-elevated: rgba(255, 255, 255, 0.9);
 
   /* ── Text ── */
-  --text-primary: #202822;
-  --text-secondary: #58635c;
-  --text-muted: #6e7871;
+  --text-primary: #1C1917;
+  --text-secondary: #57534E;
+  --text-muted: #78716C;
 
-  /* ── Accent (muted celadon) ── */
-  --accent: #4f6f5d;
-  --accent-hover: #355241;
-  --accent-dim: rgba(79, 111, 93, 0.10);
-  --accent-glow: rgba(79, 111, 93, 0.18);
-  --accent-subtle: rgba(79, 111, 93, 0.06);
-  --seal: #a65b45;
-  --seal-dim: rgba(166, 91, 69, 0.10);
+  /* ── Accent (warm orange) ── */
+  --accent: #EA580C;
+  --accent-hover: #C2410C;
+  --accent-dim: rgba(234, 88, 12, 0.10);
+  --accent-glow: rgba(249, 115, 22, 0.22);
+  --accent-subtle: rgba(253, 186, 116, 0.16);
+  --seal: #F43F5E;
+  --seal-dim: rgba(244, 63, 94, 0.10);
 
   /* ── Borders ── */
-  --border: #dfe3dc;
-  --border-strong: #c9d1c9;
-  --border-accent: #b6c8bb;
+  --border: #FED7AA;
+  --border-strong: #F5D5B8;
+  --border-accent: #FDBA74;
 
   /* ── Semantic ── */
-  --error: #a8443a;
-  --success: #3f7b5f;
+  --error: #DC2626;
+  --success: #059669;
 
   /* ── Typography ── */
-  --font-heading: 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
-  --font-body: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  --font-heading: 'Noto Sans SC', 'Source Han Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-body: 'Noto Sans SC', 'Source Han Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', 'Fira Code', monospace;
 
   /* ── Radii ── */
-  --radius-lg: 14px;
-  --radius: 10px;
-  --radius-sm: 8px;
-  --radius-xs: 5px;
+  --radius-lg: 24px;
+  --radius: 16px;
+  --radius-sm: 12px;
+  --radius-xs: 8px;
 
   /* ── Shadows ── */
-  --shadow-card: 0 1px 2px rgba(38, 48, 41, 0.04), 0 14px 38px rgba(38, 48, 41, 0.06);
-  --shadow-md: 0 12px 42px rgba(38, 48, 41, 0.10);
+  --shadow-card: 0 18px 60px -24px rgba(180, 83, 9, 0.18);
+  --shadow-md: 0 28px 80px -24px rgba(234, 88, 12, 0.30);
   --shadow-focus: 0 0 0 3px var(--accent-glow);
 
   --transition: 180ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -65,10 +65,13 @@ html {
 }
 
 body {
+  position: relative;
   font-family: var(--font-body);
   background:
-    radial-gradient(ellipse 70% 46% at 50% -8%, rgba(79, 111, 93, 0.085), transparent 62%),
-    linear-gradient(180deg, #f8f5ee 0%, #f3f0e8 100%);
+    radial-gradient(ellipse 70% 50% at 12% -12%, rgba(251, 191, 36, 0.22), transparent 62%),
+    radial-gradient(ellipse 60% 48% at 88% 2%, rgba(251, 113, 133, 0.16), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 50% 100%, rgba(249, 115, 22, 0.08), transparent 70%),
+    linear-gradient(180deg, #FFFBF5 0%, #FFF7EE 58%, #FFF2E8 100%);
   background-attachment: fixed;
   min-height: 100vh;
   min-height: 100dvh;
@@ -82,6 +85,34 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(180, 120, 80, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(180, 120, 80, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: linear-gradient(to bottom, black, transparent 75%);
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  top: -150px;
+  right: -140px;
+  z-index: -1;
+  width: 400px;
+  height: 400px;
+  border-radius: 999px;
+  background: rgba(251, 113, 133, 0.22);
+  filter: blur(120px);
+  pointer-events: none;
+  animation: glow-drift 12s ease-in-out infinite;
+}
+
 #root {
   width: 100%;
   min-height: 100vh;
@@ -89,6 +120,11 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+@keyframes glow-drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(30px, -20px) scale(1.08); }
 }
 
 ::selection {
@@ -106,7 +142,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd3cc;
+  background: var(--border-strong);
   border-radius: 999px;
 }
 

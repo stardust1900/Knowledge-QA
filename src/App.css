@@ -40,7 +40,7 @@
   border-radius: 9px;
   position: relative;
   flex-shrink: 0;
-  box-shadow: 0 2px 8px rgba(38, 48, 41, 0.05);
+  box-shadow: 0 2px 8px rgba(180, 83, 9, 0.05);
 }
 
 .brand-mark::before {
@@ -106,8 +106,8 @@
   padding: 6px 13px;
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: rgba(255, 253, 248, 0.86);
-  box-shadow: 0 3px 14px rgba(38, 48, 41, 0.06);
+  background: rgba(255, 251, 245, 0.86);
+  box-shadow: 0 3px 14px rgba(180, 83, 9, 0.06);
   backdrop-filter: blur(12px);
   transition: background var(--transition), border-color var(--transition), box-shadow var(--transition);
   line-height: 1;
@@ -116,7 +116,7 @@
 .lang-toggle:hover {
   background: var(--bg-elevated);
   border-color: var(--border-accent);
-  box-shadow: 0 5px 18px rgba(38, 48, 41, 0.08);
+  box-shadow: 0 5px 18px rgba(180, 83, 9, 0.08);
 }
 
 .lang-toggle:active {

@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: center;
   padding: 28px;
-  background: rgba(35, 43, 37, 0.38);
+  background: rgba(120, 53, 15, 0.38);
   backdrop-filter: blur(8px);
   animation: doc-overlay-in 0.18s ease-out;
 }
@@ -21,7 +21,7 @@
   background: var(--bg-card);
   border: 1px solid var(--border-accent);
   border-radius: var(--radius-lg);
-  box-shadow: 0 28px 80px rgba(35, 43, 37, 0.22);
+  box-shadow: 0 28px 80px rgba(120, 53, 15, 0.22);
   animation: doc-dialog-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -32,7 +32,7 @@
   gap: 18px;
   padding: 17px 22px;
   border-bottom: 1px solid var(--border);
-  background: rgba(252, 250, 245, 0.82);
+  background: rgba(255, 251, 245, 0.82);
 }
 
 .doc-browser-eyebrow {
@@ -95,7 +95,7 @@
   display: flex;
   flex-direction: column;
   border-right: 1px solid var(--border);
-  background: rgba(250, 248, 242, 0.7);
+  background: rgba(255, 244, 232, 0.7);
 }
 
 .doc-browser-sidebar-head {
@@ -189,7 +189,7 @@
 }
 
 .doc-browser-item:hover {
-  background: rgba(79, 111, 93, 0.045);
+  background: rgba(234, 88, 12, 0.045);
   border-color: var(--border);
 }
 
@@ -268,7 +268,7 @@
   gap: 16px;
   padding: 14px 20px;
   border-bottom: 1px solid var(--border);
-  background: rgba(252, 250, 245, 0.6);
+  background: rgba(255, 251, 245, 0.6);
 }
 
 .doc-preview-title {
@@ -336,7 +336,7 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background: #eae6dc;
+  background: #F5D5B8;
 }
 
 .doc-preview-frame {
@@ -385,7 +385,7 @@
   align-items: center;
   justify-content: center;
   gap: 9px;
-  background: rgba(245, 242, 234, 0.82);
+  background: rgba(255, 251, 245, 0.82);
   backdrop-filter: blur(2px);
   color: var(--text-secondary);
   font-family: var(--font-mono);
@@ -406,7 +406,7 @@
   height: 100%;
   overflow: auto;
   padding: 22px;
-  background: #ebe7dd;
+  background: #F5D5B8;
 }
 
 .docx-container {
@@ -421,7 +421,7 @@
 .docx-container .docx-wrapper > section.docx {
   margin: 0 auto 18px;
   background: #fff;
-  box-shadow: 0 8px 26px rgba(38, 48, 41, 0.14);
+  box-shadow: 0 8px 26px rgba(180, 83, 9, 0.14);
 }
 
 /* ── Text Preview ──────────────────────── */
@@ -430,8 +430,8 @@
   overflow: auto;
   padding: 24px;
   background:
-    linear-gradient(90deg, rgba(79, 111, 93, 0.045) 1px, transparent 1px) 0 0 / 28px 28px,
-    #f7f3e9;
+    linear-gradient(90deg, rgba(234, 88, 12, 0.045) 1px, transparent 1px) 0 0 / 28px 28px,
+    #FFF7EE;
 }
 
 .doc-text-note {
@@ -449,7 +449,7 @@
 .doc-text-preview {
   max-width: 760px;
   margin: 0 auto;
-  color: #29322b;
+  color: #1C1917;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1.85;
